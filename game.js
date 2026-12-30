@@ -58,20 +58,29 @@ class Bullet {
 }
 
 // ── Asteroid ──────────────────────────────────────────────────────────────────
-const RADII  = [0, 16, 30, 50];   // por tamaño 1, 2, 3
-const SPEEDS = [0, 85, 55, 32];   // velocidad base por tamaño
-const POINTS = [0, 100, 50, 20];  // puntos por tamaño
+const RADII     = [0, 16, 30, 50];   // radio por tamaño (índice 1–3)
+const SPEEDS    = [0, 85, 55, 32];   // velocidad base por tamaño
+const POINTS    = [0, 100, 50, 20];  // puntos por tamaño
+const STAR_SPEED = 180;              // velocidad de la estrella fugaz
+
+// Temporizador para estrellas fugaces periódicas
+let starSpawnTimer  = rand(6, 12);
+const STAR_MIN      = 6;             // segundos mínimos entre apariciones
+const STAR_MAX      = 14;            // segundos máximos entre apariciones
 
 class Asteroid {
-  constructor(x, y, size = 3) {
+  constructor(x, y, size = 3, isStar = false) {
     this.x    = x;
     this.y    = y;
     this.size = size;
     this.radius = RADII[size];
+    this.isStar = isStar;
     this.dead = false;
 
     const angle = rand(0, Math.PI * 2);
-    const speed = SPEEDS[size] + rand(-15, 15);
+    const speed = isStar
+      ? STAR_SPEED + rand(-40, 40)
+      : SPEEDS[size] + rand(-15, 15);
     this.vx = Math.cos(angle) * speed;
     this.vy = Math.sin(angle) * speed;
     this.rotSpeed = rand(-1.2, 1.2);
@@ -94,6 +103,13 @@ class Asteroid {
   }
 
   split() {
+    if (this.isStar) {
+      // Estrella fugaz → 2 asteroides normales del mismo tamaño
+      return [
+        new Asteroid(this.x, this.y, this.size),
+        new Asteroid(this.x, this.y, this.size),
+      ];
+    }
     if (this.size <= 1) return [];
     return [
       new Asteroid(this.x, this.y, this.size - 1),
@@ -105,7 +121,7 @@ class Asteroid {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.rot);
-    ctx.strokeStyle = '#fff';
+    ctx.strokeStyle = this.isStar ? '#ffcc33' : '#fff';
     ctx.lineWidth   = 1.5;
     ctx.lineJoin    = 'round';
     ctx.beginPath();
@@ -113,8 +129,44 @@ class Asteroid {
     for (let i = 1; i < this.verts.length; i++)
       ctx.lineTo(this.verts[i][0], this.verts[i][1]);
     ctx.closePath();
-    ctx.stroke();
+
+    // Glow pulsante para estrellas fugaces
+    if (this.isStar) {
+      const pulse = 0.4 + 0.6 * Math.abs(Math.sin(performance.now() * 0.008));
+      ctx.shadowColor   = 'rgba(255, 204, 51, 0.7)';
+      ctx.shadowBlur    = 10 * pulse;
+      ctx.fill();
+      ctx.strokeStyle = '#ffdd66';
+      ctx.lineWidth   = 2;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    } else {
+      ctx.stroke();
+    }
+
     ctx.restore();
+
+    // Estela discreta: puntos a lo largo de la cola del cometa
+    if (this.isStar) {
+      const spd = Math.hypot(this.vx, this.vy);
+      if (spd > 0.1) {
+        const nx = -this.vx / spd;
+        const ny = -this.vy / spd;
+        const dotCount = 14;
+        for (let i = 0; i < dotCount; i++) {
+          const t = (i + 1) / dotCount;
+          const alpha = Math.max(0, (1 - t * 1.2)) * 0.55;
+          if (alpha <= 0) continue;
+          const cx = this.x + nx * (this.radius * 1.2 + t * this.radius * 4);
+          const cy = this.y + ny * (this.radius * 1.2 + t * this.radius * 4);
+          ctx.fillStyle = `rgba(255, 204, 51, ${alpha.toFixed(2)})`;
+          const dotSize = Math.max(0.8, 2.2 * (1 - t * 0.9));
+          ctx.beginPath();
+          ctx.arc(cx, cy, dotSize, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
   }
 }
 
@@ -321,6 +373,18 @@ function spawnAsteroids(count) {
   }
 }
 
+function spawnShootingStar() {
+  const SAFE_DIST = 160;
+  let x, y;
+  do {
+    x = rand(0, W);
+    y = rand(0, H);
+  } while (Math.hypot(x - W / 2, y - H / 2) < SAFE_DIST);
+
+  const size = randInt(1, 3);
+  asteroids.push(new Asteroid(x, y, size, true));
+}
+
 function initGame() {
   ship          = new Ship();
   bullets   = [];
@@ -331,6 +395,7 @@ function initGame() {
   lives  = 3;
   level  = 1;
   state  = 'playing';
+  starSpawnTimer = rand(6, 12);
   spawnAsteroids(4);
 }
 
@@ -391,6 +456,13 @@ function update(dt) {
   // Disparar
   if (pressed('Space')) {
     bullets.push(...ship.tryShoot());
+  }
+
+  // Temporizador de estrellas fugaces
+  starSpawnTimer -= dt;
+  if (starSpawnTimer <= 0) {
+    spawnShootingStar();
+    starSpawnTimer = rand(STAR_MIN, STAR_MAX);
   }
 
   ship.update(dt);

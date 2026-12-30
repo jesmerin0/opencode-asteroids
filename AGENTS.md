@@ -10,7 +10,7 @@ Or open `index.html` directly in a browser.
 
 ## Architecture
 
-Single-file game: `game.js` (~420 lines). No build step, no dependencies.
+Single-file game: `game.js` (~600 lines). No build step, no dependencies.
 
 - `Ship`, `Asteroid`, `Bullet`, `Particle` — ES6 classes at the top of `game.js`
 - Global state (`ship`, `bullets`, `asteroids`, `particles`, `score`, `lives`, `level`, `state`)

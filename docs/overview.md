@@ -1,0 +1,65 @@
+# Asteroids — Overview del Proyecto
+
+## Estructura del repositorio
+
+```
+03-asteroids/
+├── index.html        # Página principal con canvas y estilos inline
+├── game.js           # Lógica completa del juego (~423 líneas)
+├── favicon.svg       # Icono: nave + asteroide estilizado
+├── README.md         # Descripción y controles rápidos
+├── AGENTS.md         # Notas para agentes (comandos, arquitectura, constraints)
+└── docs/
+    └── overview.md   # Este archivo — vista general del proyecto
+```
+
+## Game Loop
+
+`requestAnimationFrame` → `update(dt)` → `draw()` → repite. Delta-time para movimiento suave independiente del framerate.
+
+## Entidades (en `game.js`)
+
+| Clase | Descripción |
+|---|---|
+| **Ship** | Nave triangular, propulsión, rotación, invencibilidad temporal al reaparecer (3s con parpadeo) |
+| **Asteroid** | Polígonos irregulares de 3 tamaños que se dividen al destruirse (grande→mediano→pequeño) |
+| **Bullet** | Balas con vida útil de 1.1s y envolvente toroidal |
+| **Particle** | Partículas de explosión con fade-out |
+
+## Mecánicas clave
+
+- **Campo toroidal**: `wrap(v, max)` envuelve objetos al salir por los bordes (canvas 800×600)
+- **Física**: velocidad + arrastre (`drag = 0.987`) + propulsión (`260 px/s²`)
+- **Colisiones**: bala→asteroide (divide), nave→asteroide (mata si no es invencible)
+- **Niveles progresivos**: cada nivel añade +1 asteroide al spawn inicial
+- **Puntuación**: grande = 20 pts, mediano = 50 pts, pequeño = 100 pts
+
+## Input
+
+Captura con `keydown`/`keyup` + buffer de "just pressed" para disparos instantáneos.
+
+| Tecla | Acción |
+|---|---|
+| ← → | Rotar nave |
+| ↑ | Propulsar |
+| Espacio | Disparar / Reiniciar |
+
+## Constantes clave (en `game.js`)
+
+```js
+const W = 800, H = 600;          // canvas dimensions
+const RADII = [0, 16, 30, 50];   // radio por tamaño (índice 1–3)
+const SPEEDS = [0, 85, 55, 32];  // velocidad base por tamaño
+const POINTS = [0, 100, 50, 20]; // puntos por tamaño
+
+const ROT = 3.5;     // rad/s — velocidad de rotación
+const THRUST = 260;  // px/s² — aceleración del propulsor
+const DRAG = 0.987;  // fricción del aire
+```
+
+## Notas para modificar el código
+
+- `'use strict';` al inicio de `game.js` — mantenlo así
+- Canvas fijo 800×600 (hardcoded en W/H)
+- Todo en un solo archivo: no fragmentes a menos que se pida explícitamente
+- Las constantes están en arrays indexados por tamaño (índice 1 = pequeño, 3 = grande)

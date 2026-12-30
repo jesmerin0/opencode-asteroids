@@ -6,6 +6,11 @@ Clon del clásico arcade **Asteroids** implementado en canvas HTML5 puro, sin de
 
 Nave espacial en un campo de asteroides con envolvimiento de bordes (el espacio es toroidal). Destruye asteroides para sumar puntos: los grandes se parten en medianos, los medianos en pequeños. Incluye power-ups especiales y tipos de asteroides únicos como la estrella fugaz.
 
+<!-- -->
+
+> [!INFO]
+> Ver [`docs/overview.md`](docs/overview.md) para arquitectura, mecánicas y estructura del código.
+
 ## Tecnologías
 
 - **HTML5 Canvas** — renderizado 2D

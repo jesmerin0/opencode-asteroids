@@ -17,6 +17,10 @@ Single-file game: `game.js` (~420 lines). No build step, no dependencies.
 - Canvas is 800×600, hard-coded via `W`/`H` constants
 - Game loop: `requestAnimationFrame` → `update(dt)` → `draw()`
 
+## References
+
+- [docs/overview.md](docs/overview.md) — Vista completa del proyecto, entidades, mecánicas y constantes clave.
+
 ## Constraints
 
 - `'use strict';` at top of `game.js` — keep it that way

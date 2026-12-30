@@ -5,7 +5,7 @@
 ```
 03-asteroids/
 ├── index.html        # Página principal con canvas y estilos inline
-├── game.js           # Lógica completa del juego (~423 líneas)
+├── game.js           # Lógica completa del juego (~525 líneas)
 ├── favicon.svg       # Icono: nave + asteroide estilizado
 ├── README.md         # Descripción y controles rápidos
 ├── AGENTS.md         # Notas para agentes (comandos, arquitectura, constraints)
@@ -25,13 +25,15 @@
 | **Asteroid** | Polígonos irregulares de 3 tamaños que se dividen al destruirse (grande→mediano→pequeño) |
 | **Bullet** | Balas con vida útil de 1.1s y envolvente toroidal |
 | **Particle** | Partículas de explosión con fade-out |
+| **PowerUp** | Icono ⚡ giratorio que otorga doble velocidad por 5s al tocarlo; dura 15s en el mapa |
 
 ## Mecánicas clave
 
 - **Campo toroidal**: `wrap(v, max)` envuelve objetos al salir por los bordes (canvas 800×600)
 - **Física**: velocidad + arrastre (`drag = 0.987`) + propulsión (`260 px/s²`)
 - **Colisiones**: bala→asteroide (divide), nave→asteroide (mata si no es invencible)
-- **Niveles progresivos**: cada nivel añade +1 asteroide al spawn inicial
+- **Niveles progresivos**: cada nivel añade +1 asteroide al spawn inicial, y ~20% de probabilidad de power-up
+- **Power-up Velocidad**: aparece aleatoriamente tras completar un nivel; al tocarlo, el thrust se duplica (260→520 px/s²) por 5s. Múltiples recolecciones solo extienden el tiempo, no se acumula velocidad
 - **Puntuación**: grande = 20 pts, mediano = 50 pts, pequeño = 100 pts
 
 ## Input

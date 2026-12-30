@@ -10,10 +10,10 @@ Or open `index.html` directly in a browser.
 
 ## Architecture
 
-Single-file game: `game.js` (~420 lines). No build step, no dependencies.
+Single-file game: `game.js` (~525 lines). No build step, no dependencies.
 
-- `Ship`, `Asteroid`, `Bullet`, `Particle` — ES6 classes at the top of `game.js`
-- Global state (`ship`, `bullets`, `asteroids`, `particles`, `score`, `lives`, `level`, `state`)
+- `Ship`, `Asteroid`, `Bullet`, `Particle`, `PowerUp` — ES6 classes in `game.js`
+- Global state (`ship`, `bullets`, `asteroids`, `particles`, `powerUp`, `score`, `lives`, `level`, `state`)
 - Canvas is 800×600, hard-coded via `W`/`H` constants
 - Game loop: `requestAnimationFrame` → `update(dt)` → `draw()`
 

@@ -133,15 +133,17 @@ class Ship {
     this.invincible    = 3;
     this.shootCooldown = 0;
     this.dead          = false;
+    this.speedBoost    = 0;
   }
 
   update(dt) {
     if (this.dead) return;
     if (this.invincible    > 0) this.invincible    -= dt;
     if (this.shootCooldown > 0) this.shootCooldown -= dt;
+    if (this.speedBoost    > 0) this.speedBoost    -= dt;
 
     const ROT   = 3.5;   // rad/s
-    const THRUST = 260;  // px/s²
+    const THRUST = this.speedBoost > 0 ? 520 : 260;  // px/s²
     const DRAG   = 0.987;
 
     if (keys['ArrowLeft'])  this.angle -= ROT * dt;
@@ -172,6 +174,19 @@ class Ship {
     if (this.dead) return;
     // Parpadeo durante invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0) return;
+
+    // Indicador visual cuando está el boost activo
+    if (this.speedBoost > 0) {
+      const pulse = 0.4 + 0.6 * Math.abs(Math.sin(performance.now() * 0.008));
+      ctx.shadowColor = '#ffcc00';
+      ctx.shadowBlur = 12 * pulse;
+      ctx.strokeStyle = 'rgba(255, 204, 0, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
 
     ctx.save();
     ctx.translate(this.x, this.y);
@@ -235,8 +250,61 @@ class Particle {
   }
 }
 
+// ── Power-up "Velocidad" ──────────────────────────────────────────────────────
+class PowerUp {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.radius = 14;
+    this.ttl   = 15;
+    this.rot   = 0;
+    this.dead  = false;
+  }
+
+  update(dt) {
+    this.ttl -= dt;
+    if (this.ttl <= 0) this.dead = true;
+    this.rot += 1.8 * dt;
+  }
+
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rot);
+    ctx.strokeStyle = '#ffcc00';
+    ctx.lineWidth   = 2;
+    ctx.lineJoin    = 'round';
+
+    // Rayo: zigzag de 5 puntos
+    const s = this.radius * 0.75;
+    const pts = [
+      [ 0, -s],
+      [ s*0.4, -s*0.15],
+      [-s*0.15, -s*0.15],
+      [ s*0.15,  s*0.35],
+      [-s*0.3,  s*0.05],
+      [ 0,   s],
+    ];
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++)
+      ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.stroke();
+
+    // Brillo pulsante
+    const pulse = 0.35 + 0.65 * Math.abs(Math.sin(performance.now() * 0.006));
+    ctx.strokeStyle = `rgba(255, 220, 80, ${pulse.toFixed(2)})`;
+    ctx.lineWidth   = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, this.radius + 4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
 // ── Estado del juego ──────────────────────────────────────────────────────────
-let ship, bullets, asteroids, particles;
+let ship, bullets, asteroids, particles, powerUp;
 let score, lives, level;
 let state;      // 'playing' | 'dead' | 'gameover'
 let deadTimer;
@@ -258,6 +326,7 @@ function initGame() {
   bullets   = [];
   asteroids = [];
   particles = [];
+  powerUp   = null;
   score  = 0;
   lives  = 3;
   level  = 1;
@@ -271,6 +340,17 @@ function nextLevel() {
   particles = [];
   ship.reset();
   spawnAsteroids(3 + level);
+
+  // ~20% de probabilidad de un power-up por nivel
+  if (!powerUp && Math.random() < 0.2) {
+    const SAFE_DIST = 130;
+    let x, y;
+    do {
+      x = rand(0, W);
+      y = rand(0, H);
+    } while (Math.hypot(x - W / 2, y - H / 2) < SAFE_DIST);
+    powerUp = new PowerUp(x, y);
+  }
 }
 
 function explode(x, y, count = 8) {
@@ -281,6 +361,7 @@ function killShip() {
   explode(ship.x, ship.y, 14);
   ship.dead = true;
   lives--;
+  powerUp = null;
   if (lives <= 0) {
     state = 'gameover';
   } else {
@@ -346,6 +427,19 @@ function update(dt) {
     }
   }
 
+  // Nave vs power-up (siempre activo, no afecta invencibilidad)
+  if (powerUp && !powerUp.dead) {
+    if (dist(ship, powerUp) < ship.radius + powerUp.radius * 0.7) {
+      powerUp.dead = true;
+      powerUp = null;
+      ship.speedBoost = Math.max(ship.speedBoost, 5);
+    }
+  }
+
+  // Power-up update & cleanup
+  if (powerUp && powerUp.dead) powerUp = null;
+  if (powerUp) powerUp.update(dt);
+
   // Nivel completado
   if (asteroids.length === 0) nextLevel();
 }
@@ -378,6 +472,13 @@ function drawHUD() {
   ctx.textAlign = 'center';
   ctx.fillText(`NIVEL ${level}`, W / 2, 26);
 
+  // Indicador de boost de velocidad
+  if (ship.speedBoost > 0) {
+    const t = Math.max(0, ship.speedBoost).toFixed(1);
+    ctx.fillStyle = '#ffcc00';
+    ctx.fillText(`⚡ ${t}`, W / 2, 48);
+  }
+
   for (let i = 0; i < lives; i++)
     drawLifeIcon(W - 16 - i * 22, 18);
 
@@ -401,6 +502,7 @@ function draw() {
   asteroids.forEach(a => a.draw());
   bullets.forEach(b => b.draw());
   ship.draw();
+  if (powerUp && !powerUp.dead) powerUp.draw();
 
   drawHUD();
 

@@ -4,7 +4,7 @@ Clon del clásico arcade **Asteroids** implementado en canvas HTML5 puro, sin de
 
 ## Descripción
 
-Nave espacial en un campo de asteroides con envolvimiento de bordes (el espacio es toroidal). Destruye asteroides para sumar puntos: los grandes se parten en medianos, los medianos en pequeños. Incluye power-ups especiales y tipos de asteroides únicos como la estrella fugaz.
+Nave espacial en un campo de asteroides con envolvimiento de bordes (el espacio es toroidal). Destruye asteroides para sumar puntos: los grandes se parten en medianos, los medianos en pequeños. Incluye power-ups especiales y tipos de asteroides únicos como la estrella fugaz (cometa dorado con estela de puntos).
 
 <!-- -->
 
@@ -14,7 +14,7 @@ Nave espacial en un campo de asteroides con envolvimiento de bordes (el espacio 
 ## Tecnologías
 
 - **HTML5 Canvas** — renderizado 2D
-- **JavaScript (ES6+)** — lógica del juego en un solo archivo `game.js`
+- **JavaScript (ES6+)** — lógica del juego en un solo archivo `game.js` (~598 líneas)
 - Sin frameworks, sin bundler, sin dependencias
 
 ## Cómo correr
@@ -49,3 +49,4 @@ Luego visita `http://localhost:3000`.
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
 - Power-up **Velocidad**: ícono de rayo ⚡ que aparece aleatoriamente en cada nivel. Al tocarlo, la nave acelera el doble durante 5 segundos
+- Estrellas fugaces: cometa dorado con estela de puntos que aparece cada ~6-14s; al destruirse genera 2 asteroides normales del mismo tamaño (daña la nave como cualquier asteroide)

@@ -275,6 +275,8 @@ class Ship {
     this.dead          = false;
     this.speedBoost    = 0;
     this.tripleShot    = 0;
+    this.shieldActive  = false;
+    this.shieldTimer   = 0;
   }
 
   update(dt) {
@@ -327,6 +329,44 @@ class Ship {
     // Parpadeo durante invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0) return;
 
+    // Escudo activo: barrera hexagonal pulsante
+    if (this.shieldActive) {
+      const now = performance.now();
+      const pulse = 0.4 + 0.6 * Math.abs(Math.sin(now * 0.007));
+      const scale = this.radius + 12 + 2 * pulse;
+
+      // Glow exterior
+      ctx.shadowColor   = 'rgba(0, 204, 255, 0.6)';
+      ctx.shadowBlur    = 8 * pulse;
+
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(now * 0.001); // rotación muy lenta
+      const r = scale;
+      ctx.strokeStyle = `rgba(0, 204, 255, ${(0.3 + 0.4 * pulse).toFixed(2)})`;
+      ctx.lineWidth   = 1.8;
+      ctx.lineJoin    = 'round';
+      ctx.beginPath();
+      for (let i = 0; i <= 6; i++) {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      // Anillo interior sutil
+      ctx.strokeStyle = `rgba(0, 204, 255, ${(pulse * 0.18).toFixed(2)})`;
+      ctx.lineWidth   = 0.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, scale * 0.6, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+
     const skin = SKIN_COLORS[skinColor];
 
     // Indicador visual cuando está el boost activo
@@ -340,6 +380,44 @@ class Ship {
       ctx.arc(this.x, this.y, this.radius + 6, 0, Math.PI * 2);
       ctx.stroke();
       ctx.shadowBlur = 0;
+    }
+
+    // Escudo activo: barrera hexagonal pulsante (segunda capa)
+    if (this.shieldActive) {
+      const now = performance.now();
+      const pulse = 0.4 + 0.6 * Math.abs(Math.sin(now * 0.007));
+      const scale = this.radius + 12 + 2 * pulse;
+
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(now * 0.001); // rotación muy lenta
+      const r = scale;
+
+      // Anillo exterior hexagonal
+      ctx.shadowColor   = 'rgba(0, 204, 255, 0.6)';
+      ctx.shadowBlur    = 8 * pulse;
+      ctx.strokeStyle = `rgba(0, 204, 255, ${(0.3 + 0.4 * pulse).toFixed(2)})`;
+      ctx.lineWidth   = 1.8;
+      ctx.lineJoin    = 'round';
+      ctx.beginPath();
+      for (let i = 0; i <= 6; i++) {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      // Anillo interior sutil
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = `rgba(0, 204, 255, ${(pulse * 0.18).toFixed(2)})`;
+      ctx.lineWidth   = 0.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, scale * 0.6, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
     }
 
     ctx.save();
@@ -486,8 +564,66 @@ class TriplePowerUp {
   }
 }
 
+// ── Power-up "Escudo" ───────────────────────────────
+class ShieldPowerUp {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.radius = 14;
+    this.ttl   = 15;
+    this.rot   = 0;
+    this.dead  = false;
+  }
+
+  update(dt) {
+    this.ttl -= dt;
+    if (this.ttl <= 0) this.dead = true;
+    this.rot += 1.8 * dt;
+  }
+
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rot);
+
+    const now = performance.now();
+    const pulse = 0.35 + 0.65 * Math.abs(Math.sin(now * 0.006));
+    // Brillo exterior pulsante (cyan)
+    ctx.strokeStyle = `rgba(0, 204, 255, ${pulse.toFixed(2)})`;
+    ctx.lineWidth   = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, this.radius + 6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Rombo (diamante) hexagonal: 6 puntos
+    const s = this.radius * 0.75;
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+      pts.push([Math.cos(a) * s, Math.sin(a) * s]);
+    }
+    ctx.strokeStyle = '#00ccff';
+    ctx.lineWidth   = 2;
+    ctx.lineJoin    = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++)
+      ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Centro brillante
+    ctx.fillStyle = `rgba(0, 204, 255, ${(pulse * 0.5).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+}
+
 // ── Estado del juego ──────────────────────────────────────────────────────────
-let ship, bullets, asteroids, particles, powerUp, triplePowerUp;
+let ship, bullets, asteroids, particles, powerUp, triplePowerUp, shieldPowerUp;
 let score, lives, level;
 let state;      // 'playing' | 'dead' | 'gameover'
 let deadTimer;
@@ -523,6 +659,7 @@ function initGame() {
   particles = [];
   powerUp   = null;
   triplePowerUp = null;
+  shieldPowerUp = null;
   score  = 0;
   lives  = 3;
   level  = 1;
@@ -538,8 +675,8 @@ function nextLevel() {
   ship.reset();
   spawnAsteroids(3 + level);
 
-  // ~20% de probabilidad de un power-up por nivel
-  if (!powerUp && !triplePowerUp && Math.random() < 0.2) {
+  // ~30% de probabilidad de un power-up por nivel
+  if (!powerUp && !triplePowerUp && !shieldPowerUp && Math.random() < 0.3) {
     const SAFE_DIST = 130;
     let x, y;
     do {
@@ -547,13 +684,14 @@ function nextLevel() {
       y = rand(0, H);
     } while (Math.hypot(x - W / 2, y - H / 2) < SAFE_DIST);
 
-    // 50/50 entre speed boost y triple shot
-    if (Math.random() < 0.5 && !powerUp) {
+    // Selección entre speed boost ⚡, triple shot 🔥 y escudo 🛡️
+    const roll = Math.random();
+    if (roll < 0.5 && !powerUp) {
       powerUp = new PowerUp(x, y);
-    } else if (!triplePowerUp) {
+    } else if (roll < 0.8 && !triplePowerUp) {
       triplePowerUp = new TriplePowerUp(x, y);
-    } else if (!powerUp) {
-      powerUp = new PowerUp(x, y);
+    } else if (!shieldPowerUp) {
+      shieldPowerUp = new ShieldPowerUp(x, y);
     }
   }
 }
@@ -568,6 +706,7 @@ function killShip() {
   lives--;
   powerUp   = null;
   triplePowerUp = null;
+  shieldPowerUp = null;
   if (lives <= 0) {
     state = 'gameover';
   } else {
@@ -632,16 +771,39 @@ function update(dt) {
   bullets   = bullets.filter(b => !b.dead);
 
   // Nave vs asteroide
+  let killed = null;
   if (ship.invincible <= 0) {
     for (const a of asteroids) {
       if (dist(ship, a) < ship.radius + a.radius * 0.82) {
-        killShip();
+        if (ship.shieldActive) {
+          // Escudo absorbe → destruye el asteroide
+          score += POINTS[a.size];
+          explode(a.x, a.y, a.size * 5);
+          killed = { asteroid: a, splits: a.split() };
+        } else {
+          killShip();
+        }
         break;
       }
     }
   }
+  // Aplicar el kill tras el loop (evita modificar array durante iteración)
+  if (killed) {
+    killed.asteroid.dead = true;
+    for (const s of killed.splits) s.dead = false;
+    newAsteroids.push(...killed.splits);
+  }
 
   // Nave vs power-up de velocidad
+  if (powerUp && !powerUp.dead) {
+    if (dist(ship, powerUp) < ship.radius + powerUp.radius * 0.7) {
+      powerUp.dead = true;
+      powerUp = null;
+      ship.speedBoost = Math.max(ship.speedBoost, 5);
+    }
+  }
+
+  // Nave vs power-up (siempre activo, no afecta invencibilidad)
   if (powerUp && !powerUp.dead) {
     if (dist(ship, powerUp) < ship.radius + powerUp.radius * 0.7) {
       powerUp.dead = true;
@@ -659,12 +821,35 @@ function update(dt) {
     }
   }
 
+  // Nave vs power-up escudo
+  if (shieldPowerUp && !shieldPowerUp.dead) {
+    if (dist(ship, shieldPowerUp) < ship.radius + shieldPowerUp.radius * 0.7) {
+      shieldPowerUp.dead = true;
+      shieldPowerUp = null;
+      ship.shieldActive  = true;
+      ship.shieldTimer   = 10; // 10 segundos de protección
+    }
+  }
+
   // Power-up update & cleanup
   if (powerUp && powerUp.dead) powerUp = null;
   if (powerUp) powerUp.update(dt);
 
   if (triplePowerUp && triplePowerUp.dead) triplePowerUp = null;
   if (triplePowerUp) triplePowerUp.update(dt);
+
+  // Power-up escudo update & cleanup
+  if (shieldPowerUp && shieldPowerUp.dead) shieldPowerUp = null;
+  if (shieldPowerUp) shieldPowerUp.update(dt);
+
+  // Timer del escudo
+  if (ship.shieldActive) {
+    ship.shieldTimer -= dt;
+    if (ship.shieldTimer <= 0) {
+      ship.shieldActive = false;
+      ship.shieldTimer = 0;
+    }
+  }
 
   // Nivel completado
   if (asteroids.length === 0) nextLevel();
@@ -707,6 +892,14 @@ function drawHUD() {
     ctx.fillStyle = '#ffcc00';
     ctx.font = '15px monospace';
     ctx.fillText(`⚡ ${t}`, W / 2, 48);
+  }
+
+  // Indicador de escudo activo
+  if (ship.shieldActive) {
+    const t = Math.max(0, ship.shieldTimer).toFixed(1);
+    ctx.fillStyle = '#00ccff';
+    ctx.font = '15px monospace';
+    ctx.fillText(`🛡️ ${t}`, W / 2, 68);
   }
 
   // Indicador de triple shot

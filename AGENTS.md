@@ -12,8 +12,8 @@ Or open `index.html` directly in a browser.
 
 Single-file game: `game.js`. No build step, no dependencies.
 
-- `Ship`, `Asteroid`, `Bullet`, `Particle`, `PowerUp`, `TriplePowerUp` — ES6 classes in `game.js`
-- Global state (`ship`, `bullets`, `asteroids`, `particles`, `powerUp`, `triplePowerUp`, `score`, `lives`, `level`, `state`)
+- `Ship`, `Asteroid`, `Bullet`, `Particle`, `PowerUp`, `TriplePowerUp`, `ShieldPowerUp` — ES6 classes in `game.js`
+- Global state (`ship`, `bullets`, `asteroids`, `particles`, `powerUp`, `triplePowerUp`, `shieldPowerUp`, `score`, `lives`, `level`, `state`)
 - Canvas is 800×600, hard-coded via `W`/`H` constants
 - Game loop: `requestAnimationFrame` → `update(dt)` → `draw()`
 

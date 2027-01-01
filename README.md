@@ -50,3 +50,12 @@ Luego visita `http://localhost:3000`.
 - Partículas de explosión al destruir asteroides
 - Power-up **Velocidad**: ícono de rayo ⚡ que aparece aleatoriamente en cada nivel. Al tocarlo, la nave acelera el doble durante 5 segundos
 - Estrellas fugaces: cometa dorado con estela de puntos que aparece cada ~6-14s; al destruirse genera 2 asteroides normales del mismo tamaño (daña la nave como cualquier asteroide)
+- **Skins**: personaliza tu nave eligiendo color + forma. Clic en 🎨 del HUD → selector de 8 colores y 5 siluetas. La elección se guarda automáticamente en `localStorage` y persiste al reiniciar
+
+## Skins
+
+| Color | Forma |
+|-------|-------|
+| Blanco, Cyan, Rojo, Verde, Púrpura, Naranja, Dorado, Rosa | Classic, Delta, Arrowhead, Stealth, X-wing |
+
+El botón 🎨 en el HUD abre un panel de selección. La paleta muestra círculos de color con nombre; la galería muestra miniaturas de las siluetas disponibles. Al hacer clic se aplica **inmediatamente** y se guarda en `localStorage`.

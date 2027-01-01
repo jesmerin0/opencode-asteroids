@@ -21,7 +21,7 @@
 
 | Clase | Descripción |
 |---|---|
-| **Ship** | Nave triangular, propulsión, rotación, invencibilidad temporal al reaparecer (3s con parpadeo), timer de triple shot (`tripleShot`) |
+| **Ship** | Nave triangular, propulsión, rotación, invencibilidad temporal al reaparecer (3s con parpadeo), timer de triple shot (`tripleShot`), soporte para skins (5 siluetas × 8 colores) |
 | **Asteroid** | Polígonos irregulares de 3 tamaños que se dividen al destruirse (grande→mediano→pequeño). Tiene un flag `isStar` para estrellas fugaces doradas que viajan a ~180 px/s y se dividen en 2 asteroides normales |
 | **Bullet** | Balas con vida útil de 1.1s y envolvente toroidal |
 | **Particle** | Partículas de explosión con fade-out |
@@ -39,6 +39,57 @@
 - Ambos power-ups son independientes y pueden estar activos simultáneamente
 - **Puntuación**: grande = 20 pts, mediano = 50 pts, pequeño = 100 pts
 - **Estrella fugaz**: asteroide dorado que aparece cada ~6-14s. Viaja a ~180 px/s con estela luminosa y glow pulsante. Al destruirse se divide en **dos** asteroides normales del mismo tamaño. Daña la nave igual que cualquier otro asteroide
+
+## Sistema de Skins
+
+La apariencia de la nave se personaliza combinando un **color** y una **forma**. Ambos valores se persisten en `localStorage` (keys: `skinColor`, `skinShape`). Al iniciar, se lee de localStorage; si no existe, se usa `'white'` / `'classic'`.
+
+### Colores (`SKIN_COLORS`)
+
+| Key | Nombre | Base (contorno) | Glow (shadow) | Thrust (propulsor) |
+|-----|--------|-----------------|---------------|---------------------|
+| `white` | Blanco | `#ffffff` | `#ffffff` | naranja clásico |
+| `cyan` | Cyan | `#00ffff` | `#00ffff` | cyan |
+| `red` | Rojo | `#ff3355` | `#ff3355` | rojo intenso |
+| `green` | Verde | `#44ff66` | `#44ff66` | verde |
+| `purple` | Púrpura | `#bb44ff` | `#bb44ff` | púrpura |
+| `orange` | Naranja | `#ff8800` | `#ffaa33` | naranja |
+| `gold` | Dorado | `#ffcc22` | `#ffdd66` | dorado brillante |
+| `pink` | Rosa | `#ff55aa` | `#ff77cc` | rosa |
+
+### Formas (`SHAPES`)
+
+Cada forma es un camino de canvas diferente dibujado por `drawShipSilhouette()`:
+
+| Forma | Descripción | Características |
+|-------|-------------|-----------------|
+| `classic` | Triángulo con muesca trasera | El original; punta larga, alas extendidas |
+| `delta` | Triángulo simétrico puntiagudo | Sin muesca; forma triangular pura |
+| `arrowhead` | Más ancho, punta afilada | Largas líneas angulares; ala frontal + múltiples segmentos |
+| `stealth` | Compacto angular | Silueta baja y corta; llama del propulsor más pequeña (×0.6) |
+| `xwing` | Con acentos laterales en cruz | Silueta más compleja con 11 vértices; llama más larga (×1.4) |
+
+### UI: Overlay de selección
+
+- Botón 🎨 en el HUD (esquina superior izquierda, junto al score)
+- Al hacer clic abre un panel oscuro semitransparente con borde glow del color actual
+- Dos secciones: **paleta de colores** (8 círculos) y **galería de formas** (5 miniaturas)
+- Clic en cualquier opción aplica inmediatamente + guarda en `localStorage`
+- Clic fuera del panel o en 🎨 nuevamente cierra el overlay
+
+### Implementación (`game.js`)
+
+```js
+// Variables globales de configuración
+let skinColor = localStorage.getItem('skinColor') || 'white';
+let skinShape = localStorage.getItem('skinShape') || 'classic';
+
+// Funciones auxiliares llamadas desde Ship.draw()
+drawShipSilhouette();   // dibuja la forma activa con el color + glow pulsante
+drawShipThrust(skin);   // dibuja la llama del propulsor (color y longitud varían por forma)
+```
+
+La longitud de la llama se ajusta según la forma: stealth = 0.6×, xwing = 1.4×, otros = 1.0×.
 
 ## Input
 
@@ -65,6 +116,11 @@ const DRAG   = 0.987;  // fricción del aire
 const STAR_SPEED = 180;  // px/s — velocidad base de la estrella fugaz (~140-220 con variación)
 const STAR_MIN   = 6;    // segundos mínimos entre apariciones
 const STAR_MAX   = 14;   // segundos máximos entre apariciones
+
+// Skins
+const SKIN_COLORS = { … };  // 8 colores → { name, base, glow, thrust }
+const SHAPES = […];         // 5 formas: 'classic', 'delta', 'arrowhead', 'stealth', 'xwing'
+let skinColor, skinShape;   // estado persistente (localStorage)
 ```
 
 ## Notas para modificar el código

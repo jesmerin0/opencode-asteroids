@@ -186,6 +186,7 @@ class Ship {
     this.shootCooldown = 0;
     this.dead          = false;
     this.speedBoost    = 0;
+    this.tripleShot    = 0;
   }
 
   update(dt) {
@@ -193,6 +194,7 @@ class Ship {
     if (this.invincible    > 0) this.invincible    -= dt;
     if (this.shootCooldown > 0) this.shootCooldown -= dt;
     if (this.speedBoost    > 0) this.speedBoost    -= dt;
+    if (this.tripleShot    > 0) this.tripleShot    -= dt;
 
     const ROT   = 3.5;   // rad/s
     const THRUST = this.speedBoost > 0 ? 520 : 260;  // px/s²
@@ -219,6 +221,16 @@ class Ship {
     const NOSE = 21;
     const ox = this.x + Math.cos(this.angle) * NOSE;
     const oy = this.y + Math.sin(this.angle) * NOSE;
+
+    if (this.tripleShot > 0) {
+      const HALF   = Math.PI / 24;  // 8° total spread → ±4°
+      return [
+        new Bullet(ox, oy, this.angle - HALF),
+        new Bullet(ox, oy, this.angle),
+        new Bullet(ox, oy, this.angle + HALF),
+      ];
+    }
+
     return [new Bullet(ox, oy, this.angle)];
   }
 
@@ -355,8 +367,56 @@ class PowerUp {
   }
 }
 
+// ── Power-up "Triple Shot" ────────────────────────────────────────────────────
+class TriplePowerUp {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.radius = 14;
+    this.ttl   = 15;
+    this.rot   = 0;
+    this.dead  = false;
+  }
+
+  update(dt) {
+    this.ttl -= dt;
+    if (this.ttl <= 0) this.dead = true;
+    this.rot += 1.8 * dt;
+  }
+
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rot);
+    ctx.strokeStyle = '#00ccff';
+    ctx.lineWidth   = 2;
+    ctx.lineJoin    = 'round';
+
+    // Tres líneas en abanico (representando triple shot)
+    const spread = Math.PI / 12;  // ±15°
+    const len = this.radius * 0.7;
+    for (const offset of [-spread, 0, spread]) {
+      ctx.beginPath();
+      ctx.moveTo(-len, -1);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(len * Math.cos(offset + Math.PI / 2), len * Math.sin(offset + Math.PI / 2));
+      ctx.stroke();
+    }
+
+    // Brillo pulsante
+    const pulse = 0.35 + 0.65 * Math.abs(Math.sin(performance.now() * 0.006));
+    ctx.strokeStyle = `rgba(0, 204, 255, ${pulse.toFixed(2)})`;
+    ctx.lineWidth   = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, this.radius + 4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
 // ── Estado del juego ──────────────────────────────────────────────────────────
-let ship, bullets, asteroids, particles, powerUp;
+let ship, bullets, asteroids, particles, powerUp, triplePowerUp;
 let score, lives, level;
 let state;      // 'playing' | 'dead' | 'gameover'
 let deadTimer;
@@ -391,6 +451,7 @@ function initGame() {
   asteroids = [];
   particles = [];
   powerUp   = null;
+  triplePowerUp = null;
   score  = 0;
   lives  = 3;
   level  = 1;
@@ -407,14 +468,22 @@ function nextLevel() {
   spawnAsteroids(3 + level);
 
   // ~20% de probabilidad de un power-up por nivel
-  if (!powerUp && Math.random() < 0.2) {
+  if (!powerUp && !triplePowerUp && Math.random() < 0.2) {
     const SAFE_DIST = 130;
     let x, y;
     do {
       x = rand(0, W);
       y = rand(0, H);
     } while (Math.hypot(x - W / 2, y - H / 2) < SAFE_DIST);
-    powerUp = new PowerUp(x, y);
+
+    // 50/50 entre speed boost y triple shot
+    if (Math.random() < 0.5 && !powerUp) {
+      powerUp = new PowerUp(x, y);
+    } else if (!triplePowerUp) {
+      triplePowerUp = new TriplePowerUp(x, y);
+    } else if (!powerUp) {
+      powerUp = new PowerUp(x, y);
+    }
   }
 }
 
@@ -426,7 +495,8 @@ function killShip() {
   explode(ship.x, ship.y, 14);
   ship.dead = true;
   lives--;
-  powerUp = null;
+  powerUp   = null;
+  triplePowerUp = null;
   if (lives <= 0) {
     state = 'gameover';
   } else {
@@ -499,7 +569,7 @@ function update(dt) {
     }
   }
 
-  // Nave vs power-up (siempre activo, no afecta invencibilidad)
+  // Nave vs power-up de velocidad
   if (powerUp && !powerUp.dead) {
     if (dist(ship, powerUp) < ship.radius + powerUp.radius * 0.7) {
       powerUp.dead = true;
@@ -508,9 +578,21 @@ function update(dt) {
     }
   }
 
+  // Nave vs power-up triple shot
+  if (triplePowerUp && !triplePowerUp.dead) {
+    if (dist(ship, triplePowerUp) < ship.radius + triplePowerUp.radius * 0.7) {
+      triplePowerUp.dead = true;
+      triplePowerUp = null;
+      ship.tripleShot = Math.max(ship.tripleShot, 5);
+    }
+  }
+
   // Power-up update & cleanup
   if (powerUp && powerUp.dead) powerUp = null;
   if (powerUp) powerUp.update(dt);
+
+  if (triplePowerUp && triplePowerUp.dead) triplePowerUp = null;
+  if (triplePowerUp) triplePowerUp.update(dt);
 
   // Nivel completado
   if (asteroids.length === 0) nextLevel();
@@ -551,6 +633,13 @@ function drawHUD() {
     ctx.fillText(`⚡ ${t}`, W / 2, 48);
   }
 
+  // Indicador de triple shot
+  if (ship.tripleShot > 0) {
+    const t = Math.max(0, ship.tripleShot).toFixed(1);
+    ctx.fillStyle = '#00ccff';
+    ctx.fillText(`🔥 triple: ${t}`, W / 2, 68);
+  }
+
   for (let i = 0; i < lives; i++)
     drawLifeIcon(W - 16 - i * 22, 18);
 
@@ -575,6 +664,7 @@ function draw() {
   bullets.forEach(b => b.draw());
   ship.draw();
   if (powerUp && !powerUp.dead) powerUp.draw();
+  if (triplePowerUp && !triplePowerUp.dead) triplePowerUp.draw();
 
   drawHUD();
 

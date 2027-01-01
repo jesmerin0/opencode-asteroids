@@ -14,7 +14,7 @@ Nave espacial en un campo de asteroides con envolvimiento de bordes (el espacio 
 ## Tecnologías
 
 - **HTML5 Canvas** — renderizado 2D
-- **JavaScript (ES6+)** — lógica del juego en un solo archivo `game.js` (~598 líneas)
+- **JavaScript (ES6+)** — lógica del juego en un solo archivo `game.js` (~687 líneas)
 - Sin frameworks, sin bundler, sin dependencias
 
 ## Cómo correr
@@ -49,4 +49,6 @@ Luego visita `http://localhost:3000`.
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
 - Power-up **Velocidad**: ícono de rayo ⚡ que aparece aleatoriamente en cada nivel. Al tocarlo, la nave acelera el doble durante 5 segundos
+- Power-up **Triple Shot**: ícono III (color cian) que aparece aleatoriamente en cada nivel. Al tocarlo, la nave dispara 3 balas en un abanico de 8° durante 5 segundos
+- Ambos power-ups aparecen con probabilidad del 20% por nivel, y son independientes entre sí (puedes tener ambos activos al mismo tiempo)
 - Estrellas fugaces: cometa dorado con estela de puntos que aparece cada ~6-14s; al destruirse genera 2 asteroides normales del mismo tamaño (daña la nave como cualquier asteroide)

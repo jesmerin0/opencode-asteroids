@@ -149,12 +149,15 @@ class Bullet {
 const RADII     = [0, 16, 30, 50];   // radio por tamaño (índice 1–3)
 const SPEEDS    = [0, 85, 55, 32];   // velocidad base por tamaño
 const POINTS    = [0, 100, 50, 20];  // puntos por tamaño
-const STAR_SPEED = 180;              // velocidad de la estrella fugaz
+const STAR_SPEED  = 180;              // velocidad de la estrella fugaz
+const POWERUP_MIN = 8;                // segundos mínimos entre apariciones de power-ups
+const POWERUP_MAX = 14;               // segundos máximos entre apariciones de power-ups
 
 // Temporizador para estrellas fugaces periódicas
 let starSpawnTimer  = rand(6, 12);
-const STAR_MIN      = 6;             // segundos mínimos entre apariciones
-const STAR_MAX      = 14;            // segundos máximos entre apariciones
+
+// Temporizador para power-ups periódicas
+let powerUpSpawnTimer = rand(POWERUP_MIN, POWERUP_MAX);
 
 class Asteroid {
   constructor(x, y, size = 3, isStar = false) {
@@ -663,8 +666,9 @@ function initGame() {
   score  = 0;
   lives  = 3;
   level  = 1;
-  state  = 'playing';
-  starSpawnTimer = rand(6, 12);
+  state       = 'playing';
+  starSpawnTimer     = rand(6, 12);
+  powerUpSpawnTimer  = rand(POWERUP_MIN, POWERUP_MAX);
   spawnAsteroids(4);
 }
 
@@ -674,26 +678,6 @@ function nextLevel() {
   particles = [];
   ship.reset();
   spawnAsteroids(3 + level);
-
-  // ~30% de probabilidad de un power-up por nivel
-  if (!powerUp && !triplePowerUp && !shieldPowerUp && Math.random() < 0.3) {
-    const SAFE_DIST = 130;
-    let x, y;
-    do {
-      x = rand(0, W);
-      y = rand(0, H);
-    } while (Math.hypot(x - W / 2, y - H / 2) < SAFE_DIST);
-
-    // Selección entre speed boost ⚡, triple shot 🔥 y escudo 🛡️
-    const roll = Math.random();
-    if (roll < 0.5 && !powerUp) {
-      powerUp = new PowerUp(x, y);
-    } else if (roll < 0.8 && !triplePowerUp) {
-      triplePowerUp = new TriplePowerUp(x, y);
-    } else if (!shieldPowerUp) {
-      shieldPowerUp = new ShieldPowerUp(x, y);
-    }
-  }
 }
 
 function explode(x, y, count = 8) {
@@ -746,6 +730,28 @@ function update(dt) {
     starSpawnTimer = rand(STAR_MIN, STAR_MAX);
   }
 
+  // Temporizador de power-ups periódicas
+  powerUpSpawnTimer -= dt;
+  if (powerUpSpawnTimer <= 0) {
+    const SAFE_DIST = 160;
+    let x, y;
+    do {
+      x = rand(0, W);
+      y = rand(0, H);
+    } while (Math.hypot(x - W / 2, y - H / 2) < SAFE_DIST);
+
+    // Selección con igual peso para cada tipo
+    const roll = Math.random();
+    if (roll < 1 / 3) {
+      powerUp = new PowerUp(x, y);
+    } else if (roll < 2 / 3) {
+      triplePowerUp = new TriplePowerUp(x, y);
+    } else {
+      shieldPowerUp = new ShieldPowerUp(x, y);
+    }
+    powerUpSpawnTimer = rand(POWERUP_MIN, POWERUP_MAX);
+  }
+
   ship.update(dt);
   bullets.forEach(b => b.update(dt));
   asteroids.forEach(a => a.update(dt));
@@ -794,40 +800,31 @@ function update(dt) {
     newAsteroids.push(...killed.splits);
   }
 
-  // Nave vs power-up de velocidad
+  // Nave vs power-up de velocidad (⚡ → suma duración)
   if (powerUp && !powerUp.dead) {
     if (dist(ship, powerUp) < ship.radius + powerUp.radius * 0.7) {
       powerUp.dead = true;
       powerUp = null;
-      ship.speedBoost = Math.max(ship.speedBoost, 5);
+      ship.speedBoost += 5;
     }
   }
 
-  // Nave vs power-up (siempre activo, no afecta invencibilidad)
-  if (powerUp && !powerUp.dead) {
-    if (dist(ship, powerUp) < ship.radius + powerUp.radius * 0.7) {
-      powerUp.dead = true;
-      powerUp = null;
-      ship.speedBoost = Math.max(ship.speedBoost, 5);
-    }
-  }
-
-  // Nave vs power-up triple shot
+  // Nave vs power-up triple shot (🔥 → suma duración)
   if (triplePowerUp && !triplePowerUp.dead) {
     if (dist(ship, triplePowerUp) < ship.radius + triplePowerUp.radius * 0.7) {
       triplePowerUp.dead = true;
       triplePowerUp = null;
-      ship.tripleShot = Math.max(ship.tripleShot, 5);
+      ship.tripleShot += 5;
     }
   }
 
-  // Nave vs power-up escudo
+  // Nave vs power-up escudo (🛡️ → suma duración)
   if (shieldPowerUp && !shieldPowerUp.dead) {
     if (dist(ship, shieldPowerUp) < ship.radius + shieldPowerUp.radius * 0.7) {
       shieldPowerUp.dead = true;
       shieldPowerUp = null;
       ship.shieldActive  = true;
-      ship.shieldTimer   = 10; // 10 segundos de protección
+      ship.shieldTimer   += 10; // 10 segundos adicionales
     }
   }
 

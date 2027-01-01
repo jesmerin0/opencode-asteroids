@@ -48,9 +48,10 @@ Luego visita `http://localhost:3000`.
 - 3 vidas con invencibilidad temporal al reaparecer (parpadeo)
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
-- Power-up **Velocidad**: ícono de rayo ⚡ que aparece aleatoriamente en cada nivel. Al tocarlo, la nave acelera el doble durante 5 segundos
-- Power-up **Triple Shot**: ícono III (color cian) que aparece aleatoriamente en cada nivel. Al tocarlo, la nave dispara 3 balas en un abanico de 8° durante 5 segundos
-- Ambos power-ups aparecen con probabilidad del 20% por nivel, y son independientes entre sí (puedes tener ambos activos al mismo tiempo)
+- Power-up **Velocidad**: ícono de rayo ⚡ que aparece cada 8-14s durante el juego. Al tocarlo, la nave acelera el doble durante 5 segundos. Múltiples recolecciones suman duración
+- Power-up **Triple Shot**: ícono III (color cian) que aparece cada 8-14s. Al tocarlo, la nave dispara 3 balas en un abanico de 8° durante 5 segundos. Múltiples recolecciones suman duración
+- Power-up **Escudo**: ícono hexagonal cian 🛡️ que aparece cada 8-14s. Al tocarlo, activa escudo protector por 10 segundos que destruye asteroides al contacto. Múltiples recolecciones suman duración
+- Los tres power-ups aparecen de forma periódica con igual probabilidad (33% c/u), y son independientes entre sí (puedes tener todos activos al mismo tiempo)
 - Estrellas fugaces: cometa dorado con estela de puntos que aparece cada ~6-14s; al destruirse genera 2 asteroides normales del mismo tamaño (daña la nave como cualquier asteroide)
 - **Skins**: personaliza tu nave eligiendo color + forma. Clic en 🎨 del HUD → selector de 8 colores y 5 siluetas. La elección se guarda automáticamente en `localStorage` y persiste al reiniciar
 

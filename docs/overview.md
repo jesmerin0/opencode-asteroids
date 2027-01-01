@@ -27,16 +27,19 @@
 | **Particle** | Partículas de explosión con fade-out |
 | **PowerUp** | Icono ⚡ giratorio que otorga doble velocidad por 5s al tocarlo; dura 15s en el mapa |
 | **TriplePowerUp** | Icono III (color cian) giratorio que otorga triple shot por 5s al tocarlo; dura 15s en el mapa |
+| **ShieldPowerUp** | Icono hexagonal cian (rombo) giratorio que otorga escudo protector por 10s al tocarlo; dura 15s en el mapa. El escudo destruye asteroides al contacto |
 
 ## Mecánicas clave
 
 - **Campo toroidal**: `wrap(v, max)` envuelve objetos al salir por los bordes (canvas 800×600)
 - **Física**: velocidad + arrastre (`drag = 0.987`) + propulsión (`260 px/s²`)
 - **Colisiones**: bala→asteroide (divide), nave→asteroide (mata si no es invencible)
-- **Niveles progresivos**: cada nivel añade +1 asteroide al spawn inicial, y ~20% de probabilidad de power-up
-- **Power-up Velocidad**: aparece aleatoriamente tras completar un nivel; al tocarlo, el thrust se duplica (260→520 px/s²) por 5s. Múltiples recolecciones solo extienden el tiempo, no se acumula velocidad
-- **Power-up Triple Shot**: aparece aleatoriamente tras completar un nivel (~10% de probabilidad); al tocarlo, dispara 3 balas en abanico de ±4° (8° total) durante 5s. Múltiples recolecciones solo extienden el tiempo
-- Ambos power-ups son independientes y pueden estar activos simultáneamente
+- **Niveles progresivos**: cada nivel añade +1 asteroide al spawn inicial
+- **Power-ups periódicas**: cada 8-14 segundos aparece una power-up aleatoria durante el juego; tres tipos con igual probabilidad (33.3% c/u); pueden activarse simultáneamente múltiples power-ups del mismo tipo extendiendo su duración
+- **Power-up Velocidad**: ícono ⚡ que aparece cada 8-14s durante el juego (independiente del nivel). Al tocarlo, el thrust se duplica (260→520 px/s²) por 5s. Múltiples recolecciones suman duración (+5s cada vez)
+- **Power-up Triple Shot**: ícono III (color cian) que aparece cada 8-14s. Al tocarlo, dispara 3 balas en abanico de ±4° (8° total) durante 5s. Múltiples recolecciones suman duración (+5s cada vez)
+- **Power-up Escudo**: ícono hexagonal cian que aparece cada 8-14s. Al tocarlo, activa escudo protector por 10s. Múltiples recolecciones suman duración (+10s cada vez). El escudo destruye asteroides al contacto (suma puntos)
+- Los tres power-ups son independientes y pueden estar activos simultáneamente
 - **Puntuación**: grande = 20 pts, mediano = 50 pts, pequeño = 100 pts
 - **Estrella fugaz**: asteroide dorado que aparece cada ~6-14s. Viaja a ~180 px/s con estela luminosa y glow pulsante. Al destruirse se divide en **dos** asteroides normales del mismo tamaño. Daña la nave igual que cualquier otro asteroide
 
@@ -116,6 +119,9 @@ const DRAG   = 0.987;  // fricción del aire
 const STAR_SPEED = 180;  // px/s — velocidad base de la estrella fugaz (~140-220 con variación)
 const STAR_MIN   = 6;    // segundos mínimos entre apariciones
 const STAR_MAX   = 14;   // segundos máximos entre apariciones
+
+const POWERUP_MIN = 8;   // segundos mínimos entre apariciones de power-ups
+const POWERUP_MAX = 14;  // segundos máximos entre apariciones de power-ups
 
 // Skins
 const SKIN_COLORS = { … };  // 8 colores → { name, base, glow, thrust }

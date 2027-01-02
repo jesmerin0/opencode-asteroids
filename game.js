@@ -676,6 +676,9 @@ function nextLevel() {
   level++;
   bullets   = [];
   particles = [];
+  powerUp   = null;
+  triplePowerUp = null;
+  shieldPowerUp = null;
   ship.reset();
   spawnAsteroids(3 + level);
 }
@@ -740,14 +743,27 @@ function update(dt) {
       y = rand(0, H);
     } while (Math.hypot(x - W / 2, y - H / 2) < SAFE_DIST);
 
-    // Selección con igual peso para cada tipo
-    const roll = Math.random();
-    if (roll < 1 / 3) {
-      powerUp = new PowerUp(x, y);
-    } else if (roll < 2 / 3) {
-      triplePowerUp = new TriplePowerUp(x, y);
-    } else {
-      shieldPowerUp = new ShieldPowerUp(x, y);
+    // Evitar que aparezca dentro de un asteroide
+    let blocked = false;
+    for (const a of asteroids) {
+      if (dist({ x, y }, a) < a.radius + 18) {
+        blocked = true;
+        break;
+      }
+    }
+
+    if (!blocked) {
+      // Selección con igual peso para cada tipo
+      const roll = Math.random();
+      if (roll < 1 / 3 && !powerUp) {
+        powerUp = new PowerUp(x, y);
+      } else if (roll < 2 / 3 && !triplePowerUp) {
+        triplePowerUp = new TriplePowerUp(x, y);
+      } else if (!shieldPowerUp) {
+        shieldPowerUp = new ShieldPowerUp(x, y);
+      } else {
+        // Todas las ranuras ocupadas: no spawnear
+      }
     }
     powerUpSpawnTimer = rand(POWERUP_MIN, POWERUP_MAX);
   }
@@ -801,7 +817,7 @@ function update(dt) {
   }
 
   // Nave vs power-up de velocidad (⚡ → suma duración)
-  if (powerUp && !powerUp.dead) {
+  if (ship.invincible <= 0 && powerUp && !powerUp.dead) {
     if (dist(ship, powerUp) < ship.radius + powerUp.radius * 0.7) {
       powerUp.dead = true;
       powerUp = null;
@@ -810,7 +826,7 @@ function update(dt) {
   }
 
   // Nave vs power-up triple shot (🔥 → suma duración)
-  if (triplePowerUp && !triplePowerUp.dead) {
+  if (ship.invincible <= 0 && triplePowerUp && !triplePowerUp.dead) {
     if (dist(ship, triplePowerUp) < ship.radius + triplePowerUp.radius * 0.7) {
       triplePowerUp.dead = true;
       triplePowerUp = null;
@@ -819,7 +835,7 @@ function update(dt) {
   }
 
   // Nave vs power-up escudo (🛡️ → suma duración)
-  if (shieldPowerUp && !shieldPowerUp.dead) {
+  if (ship.invincible <= 0 && shieldPowerUp && !shieldPowerUp.dead) {
     if (dist(ship, shieldPowerUp) < ship.radius + shieldPowerUp.radius * 0.7) {
       shieldPowerUp.dead = true;
       shieldPowerUp = null;
